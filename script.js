@@ -32,12 +32,16 @@
   }
   const formatDate = value => new Intl.DateTimeFormat("ru-RU", {day: "numeric", month: "long", year: "numeric", timeZone: "UTC"}).format(new Date(`${value}T12:00:00Z`));
   function renderPublications(items, containerId, external) {
-    const publications = Array.isArray(items) ? items.filter(item => item?.title && item.source && /^https?:/.test(safeUrl(item.url) || "") && validDate(item.date)) : [];
+    const isLocalNews = item => !external && /^\.\/news\/[a-z0-9-]+\.html$/.test(item.url);
+    const publications = Array.isArray(items) ? items.filter(item => item?.title && validDate(item.date) &&
+      (isLocalNews(item) || (item.source && /^https?:/.test(safeUrl(item.url) || "")))) : [];
     if (!publications.length) return;
     publications.sort((a, b) => external ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
     const container = document.getElementById(containerId);
     container.replaceChildren();
     publications.forEach(item => {
+      const localNews = isLocalNews(item);
+      const href = localNews ? item.url : safeUrl(item.url);
       const article = document.createElement("article");
       article.className = "publication";
       const meta = document.createElement("p");
@@ -52,7 +56,7 @@
       if (external && item.type) meta.append(" ", item.type);
       const title = document.createElement("h3");
       const titleLink = document.createElement("a");
-      titleLink.href = safeUrl(item.url);
+      titleLink.href = href;
       titleLink.textContent = item.title;
       title.append(titleLink);
       article.append(meta, title);
@@ -80,8 +84,8 @@
       }
       const source = document.createElement("a");
       source.className = "text-link publication-source";
-      source.href = safeUrl(item.url);
-      source.textContent = `${external ? "Организатор" : "Источник"}: ${item.source}`;
+      source.href = href;
+      source.textContent = localNews ? "Читать новость" : `${external ? "Организатор" : "Источник"}: ${item.source}`;
       article.append(source);
       if (external && /^\.\/assets\/[a-zA-Z0-9._-]+\.pdf$/.test(item.pdf || "")) {
         const pdf = document.createElement("a");

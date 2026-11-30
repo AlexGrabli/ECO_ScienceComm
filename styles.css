@@ -102,6 +102,14 @@ summary { cursor: pointer; }
 .footer-main { flex-wrap: wrap; gap: 14px; }
 .footer-brand { font-size: 1.5rem; font-weight: 850; }
 .photo-credit { border-top: 1px solid var(--line); padding-top: 14px; }
+.news-article { max-width: 1000px; }
+.news-article h1 { max-width: 22ch; color: var(--ink); font-size: clamp(2rem, 5vw, 3.6rem); }
+.news-date { margin-block: 24px 8px; }
+.news-cover { display: block; max-width: 720px; margin: 24px auto 32px; }
+.news-article img { display: block; width: 100%; height: auto; border-radius: 16px; }
+.news-copy { max-width: 72ch; margin-inline: auto; }
+.news-photos { margin-top: 36px; }
+.news-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); align-items: start; gap: 16px; margin-top: 18px; }
 @media (max-width: 880px) {
   .desktop-nav { display: none; }
   .site-menu { display: block; }
