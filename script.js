@@ -32,12 +32,16 @@
   }
   const formatDate = value => new Intl.DateTimeFormat("ru-RU", {day: "numeric", month: "long", year: "numeric", timeZone: "UTC"}).format(new Date(`${value}T12:00:00Z`));
   function renderPublications(items, containerId, external) {
-    const publications = Array.isArray(items) ? items.filter(item => item?.title && item.source && /^https?:/.test(safeUrl(item.url) || "") && validDate(item.date)) : [];
+    const isLocalNews = item => !external && /^\.\/news\/[a-z0-9-]+\.html$/.test(item.url);
+    const publications = Array.isArray(items) ? items.filter(item => item?.title && validDate(item.date) &&
+      (isLocalNews(item) || (item.source && /^https?:/.test(safeUrl(item.url) || "")))) : [];
     if (!publications.length) return;
     publications.sort((a, b) => external ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
     const container = document.getElementById(containerId);
     container.replaceChildren();
     publications.forEach(item => {
+      const localNews = isLocalNews(item);
+      const href = localNews ? item.url : safeUrl(item.url);
       const article = document.createElement("article");
       article.className = "publication";
       const meta = document.createElement("p");
@@ -46,13 +50,13 @@
       time.dateTime = item.date;
       time.textContent = `${external ? "Начало: " : "Опубликовано: "}${formatDate(item.date)}`;
       if (external && validDate(item.endDate) && item.endDate >= item.date) {
-        time.textContent = `Даты: ${formatDate(item.date)} — ${formatDate(item.endDate)}`;
+        time.textContent = `С ${formatDate(item.date)} по ${formatDate(item.endDate)}`;
       }
       meta.append(time);
-      if (external && item.type) meta.append(document.createTextNode(` · ${item.type}`));
+      if (external && item.type) meta.append(" ", item.type);
       const title = document.createElement("h3");
       const titleLink = document.createElement("a");
-      titleLink.href = safeUrl(item.url);
+      titleLink.href = href;
       titleLink.textContent = item.title;
       title.append(titleLink);
       article.append(meta, title);
@@ -80,9 +84,25 @@
       }
       const source = document.createElement("a");
       source.className = "text-link publication-source";
-      source.href = safeUrl(item.url);
-      source.textContent = `${external ? "Организатор" : "Источник"}: ${item.source} ↗`;
+      source.href = href;
+      source.textContent = localNews ? "Читать новость" : `${external ? "Организатор" : "Источник"}: ${item.source}`;
       article.append(source);
+      if (external && /^\.\/assets\/[a-zA-Z0-9._-]+\.pdf$/.test(item.pdf || "")) {
+        const pdf = document.createElement("a");
+        pdf.className = "text-link publication-source";
+        pdf.href = item.pdf;
+        pdf.download = "";
+        pdf.textContent = "Скачать информационное письмо (PDF)";
+        article.append(pdf);
+      }
+      if (external && /^\.\/assets\/[a-zA-Z0-9._-]+\.docx$/.test(item.docx || "")) {
+        const docx = document.createElement("a");
+        docx.className = "text-link publication-source";
+        docx.href = item.docx;
+        docx.download = "";
+        docx.textContent = "Скачать регистрационную форму и образец статьи (DOCX)";
+        article.append(docx);
+      }
       container.append(article);
     });
   }
@@ -94,7 +114,7 @@
     const link = document.createElement("a");
     link.className = "button light";
     link.href = contactUrl;
-    link.textContent = `${config.contactLabel || "Написать организаторам"} ↗`;
+    link.textContent = config.contactLabel || "Написать организаторам";
     container.replaceChildren(link);
   }
   const events = Array.isArray(config.events) ? config.events : [];
@@ -124,13 +144,23 @@
         const link = document.createElement("a");
         link.className = "text-link";
         link.href = href;
-        link.textContent = "Подробнее ↗";
+        link.textContent = "Подробнее";
         link.setAttribute("aria-label", `Подробнее: ${event.title}`);
         row.append(link);
       }
       list.append(row);
     });
   }
+  const menu = document.querySelector(".site-menu");
+  menu.addEventListener("click", event => {
+    if (event.target.closest("a")) menu.open = false;
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && menu.open) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    }
+  });
   function openGuide() {
     const id = window.location.hash.slice(1);
     const target = document.getElementById(id);
